@@ -221,25 +221,46 @@ class Trap:
         self.x = x * TILE_SIZE
         self.y = y * TILE_SIZE
         self.triggered = False
+        self.anim_frame = 0
+        
+    def update_animation(self):
+        self.anim_frame = (self.anim_frame + 1) % 60
         
     def draw(self, screen, offset_x, offset_y):
         if not self.triggered:
-            rect = pygame.Rect(
-                self.x + offset_x + 8,
-                self.y + offset_y + 8,
-                TILE_SIZE - 16,
-                TILE_SIZE - 16
-            )
-            pygame.draw.rect(screen, TRAP_COLOR, rect, 3)
-            
             center_x = self.x + offset_x + TILE_SIZE // 2
             center_y = self.y + offset_y + TILE_SIZE // 2
-            pygame.draw.line(screen, TRAP_COLOR, 
-                           (center_x - 8, center_y - 8), 
-                           (center_x + 8, center_y + 8), 3)
-            pygame.draw.line(screen, TRAP_COLOR, 
-                           (center_x + 8, center_y - 8), 
-                           (center_x - 8, center_y + 8), 3)
+            
+            glow_intensity = abs(math.sin(self.anim_frame * 0.1))
+            glow_size = int(16 + glow_intensity * 4)
+            
+            pygame.draw.circle(screen, (80, 0, 80), (center_x, center_y), glow_size)
+            
+            pygame.draw.circle(screen, TRAP_COLOR, (center_x, center_y), 14)
+            pygame.draw.circle(screen, (200, 0, 200), (center_x, center_y), 10)
+            
+            spike_length = 8
+            for angle in range(0, 360, 45):
+                rad = math.radians(angle)
+                inner_radius = 10
+                outer_radius = inner_radius + spike_length
+                
+                inner_x = center_x + math.cos(rad) * inner_radius
+                inner_y = center_y + math.sin(rad) * inner_radius
+                outer_x = center_x + math.cos(rad) * outer_radius
+                outer_y = center_y + math.sin(rad) * outer_radius
+                
+                pygame.draw.line(screen, TRAP_COLOR, 
+                               (int(inner_x), int(inner_y)), 
+                               (int(outer_x), int(outer_y)), 3)
+            
+            warn_color = (255, 100, 100) if glow_intensity > 0.7 else (255, 255, 255)
+            pygame.draw.line(screen, warn_color, 
+                           (center_x - 5, center_y - 5), 
+                           (center_x + 5, center_y + 5), 2)
+            pygame.draw.line(screen, warn_color, 
+                           (center_x + 5, center_y - 5), 
+                           (center_x - 5, center_y + 5), 2)
             
     def get_grid_pos(self):
         return (self.grid_x, self.grid_y)

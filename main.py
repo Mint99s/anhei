@@ -15,10 +15,25 @@ class Game:
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-        pygame.display.set_caption("视野受限的迷宫逃脱")
+        pygame.display.set_caption("Maze Escape - Dark Vision")
         self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont(None, 36)
-        self.large_font = pygame.font.SysFont(None, 72)
+        
+        chinese_fonts = ['simhei', 'microsoftyahei', 'msyh', 'stkaiti', 'simsun']
+        self.font = None
+        self.large_font = None
+        
+        for font_name in chinese_fonts:
+            try:
+                self.font = pygame.font.SysFont(font_name, 28)
+                self.large_font = pygame.font.SysFont(font_name, 56)
+                test_text = self.font.render("测试", True, WHITE)
+                break
+            except:
+                continue
+        
+        if self.font is None:
+            self.font = pygame.font.SysFont(None, 32)
+            self.large_font = pygame.font.SysFont(None, 64)
         
         self.running = True
         self.game_over = False
@@ -152,6 +167,9 @@ class Game:
             
             for monster in self.monsters:
                 monster.move(self.maze, self.player)
+            
+            for trap in self.traps:
+                trap.update_animation()
             
             self.check_collisions()
     

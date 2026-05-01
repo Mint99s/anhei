@@ -1,4 +1,5 @@
 import random
+from collections import deque
 from config import MAZE_WIDTH, MAZE_HEIGHT
 
 
@@ -32,6 +33,42 @@ class MazeGenerator:
                 if maze[y][x] == 0:
                     empty_spaces.append((x, y))
         return empty_spaces
+    
+    def is_path_connected(self, maze, start, end, blocked_positions):
+        queue = deque([start])
+        visited = set([start])
+        directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+        
+        while queue:
+            x, y = queue.popleft()
+            if (x, y) == end:
+                return True
+            
+            for dx, dy in directions:
+                nx, ny = x + dx, y + dy
+                if (0 <= nx < self.width and 0 <= ny < self.height and
+                    maze[ny][nx] == 0 and (nx, ny) not in visited and
+                    (nx, ny) not in blocked_positions):
+                    visited.add((nx, ny))
+                    queue.append((nx, ny))
+        
+        return False
+    
+    def is_chokepoint(self, maze, pos, player_pos, exit_pos):
+        px, py = pos
+        directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+        
+        neighbors = []
+        for dx, dy in directions:
+            nx, ny = px + dx, py + dy
+            if 0 <= nx < self.width and 0 <= ny < self.height and maze[ny][nx] == 0:
+                neighbors.append((nx, ny))
+        
+        if len(neighbors) != 2:
+            return False
+        
+        temp_blocked = {pos}
+        return not self.is_path_connected(maze, neighbors[0], neighbors[1], temp_blocked)
     
     def generate_game_objects(self, maze):
         empty_spaces = self.find_empty_spaces(maze)
@@ -72,11 +109,22 @@ class MazeGenerator:
         
         num_traps = random.randint(2, 5)
         traps = []
-        for _ in range(num_traps):
-            if available_spaces:
-                pos = available_spaces.pop()
-                traps.append(pos)
-                used_positions.add(pos)
+        trap_attempts = 0
+        max_attempts = 50
+        
+        while len(traps) < num_traps and trap_attempts < max_attempts and available_spaces:
+            trap_attempts += 1
+            candidate_index = random.randint(0, len(available_spaces) - 1)
+            candidate_pos = available_spaces[candidate_index]
+            
+            if self.is_chokepoint(maze, candidate_pos, player_pos, exit_pos):
+                continue
+            
+            temp_traps = traps + [candidate_pos]
+            if self.is_path_connected(maze, player_pos, exit_pos, set(temp_traps)):
+                traps.append(candidate_pos)
+                used_positions.add(candidate_pos)
+                available_spaces.pop(candidate_index)
         
         num_monsters = random.randint(2, 4)
         monsters = []
